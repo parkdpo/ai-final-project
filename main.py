@@ -33,7 +33,7 @@ def 정제(행들, 설정):
 
         if 원값 is None or 원값.strip() == "":
             버림["수치가 비어 있음"] += 1
-            continue
+            원값="0"
 
         try:
             값 = int(원값)
