@@ -2,13 +2,15 @@
 """기록 CSV 를 읽어 분류별로 묶어 보는 프로그램.
 
 실행
-    python3 main.py
+    python3 main.py [도메인]
+    예) python3 main.py 배달주문
 
 주의
     이 코드는 어딘가 고장나 있습니다. 어디가 왜 고장났는지 찾는 것이
     13주차의 첫 번째 일입니다. 고치기 전에 「명세」부터 복원하세요.
 """
 import csv
+import sys
 
 import config
 
@@ -104,7 +106,52 @@ def 분석하고_출력하기(남김, 설정):
         print("전체 평균: 분석할 행이 없습니다")
 
 
+def 월별_비교(남김, 설정):
+    """[feat ①] 월별 · 분류별 합계를 표로 찍어 달마다 비교한다."""
+    월별 = {}
+    for 날짜, 분류, 값 in 남김:
+        월 = 날짜[:7]
+        if 월 not in 월별:
+            월별[월] = {}
+        if 분류 not in 월별[월]:
+            월별[월][분류] = 0
+        월별[월][분류] = 월별[월][분류] + 값
+
+    분류들 = sorted(묶기(남김))
+    월들 = sorted(월별)
+
+    print()
+    print("[월별 비교] (단위: %s)" % 설정["단위"])
+    머리 = "  %-8s" % "분류"
+    for 월 in 월들:
+        머리 = 머리 + " %12s" % 월
+    print(머리)
+    for 분류 in 분류들:
+        줄 = "  %-8s" % 분류
+        for 월 in 월들:
+            합계 = 월별[월].get(분류, 0)
+            줄 = 줄 + " %12s" % format(합계, ",")
+        print(줄)
+
+
+def CSV로_저장하기(남김, 경로):
+    """[feat ④] 분류별 합계 · 건수를 새 CSV 파일로 저장한다."""
+    결과 = 묶기(남김)
+    with open(경로, "w", encoding="utf-8-sig", newline="") as f:
+        쓰개 = csv.writer(f)
+        쓰개.writerow(["분류", "합계", "건수"])
+        for 분류 in sorted(결과, key=lambda k: -결과[k][0]):
+            쓰개.writerow([분류, 결과[분류][0], 결과[분류][1]])
+    print()
+    print("분류별 합계를 %s 에 저장했습니다" % 경로)
+
+
 def main():
+    if len(sys.argv) > 1:
+        if sys.argv[1] not in config.DOMAINS:
+            print("없는 도메인입니다: %s" % sys.argv[1])
+            return
+        config.사용할_도메인 = sys.argv[1]
     설정 = config.설정()
     print("=== %s 분석 ===" % 설정["이름"])
 
@@ -118,6 +165,8 @@ def main():
         " · ".join("%s %d" % (k, v) for k, v in 버림.items())))
 
     분석하고_출력하기(남김, 설정)
+    월별_비교(남김, 설정)
+    CSV로_저장하기(남김, "결과_분류별합계.csv")
 
 
 if __name__ == "__main__":
